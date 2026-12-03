@@ -4,29 +4,57 @@ A simple dental clinic system with online scheduling. Patients see each dentist'
 available schedule and book appointments. Dentists manage their own time slots.
 The admin manages dentists, services and all appointments.
 
-- **Backend:** Node.js + Express REST API (JSON)
-- **Database:** MySQL (XAMPP)
-- **Frontend:** plain HTML, CSS and JavaScript (no framework), served by the same Express server
+- **Backend:** Node.js + Express 5 REST API (JSON), written in TypeScript (`aurora/server`)
+- **Database:** PostgreSQL, with [Drizzle ORM](https://orm.drizzle.team) for queries and migrations
+- **Frontend:** [Astro](https://astro.build) pages with React islands and
+  [TanStack Query](https://tanstack.com/query) for loading and caching API data (`aurora/web`)
+- In production, one Express process serves both the API (`/api/...`) and the built Astro pages.
 
-## How to run it
+```
+aurora/
+  server/            Express API
+    src/routes/      one file per resource (auth, dentists, services, schedules, appointments, patients)
+    src/db/          schema.ts (tables), migrate.ts, seed.ts
+    drizzle/         SQL migrations (generated from schema.ts, committed)
+    .env.example     settings, including the DATABASE_URL placeholder
+  web/               Astro frontend
+    src/pages/       one .astro file per page
+    src/components/  React islands (pages/*.tsx), Page.tsx (login check, TanStack Query, messages)
+    src/lib/         api.ts (fetch helper, menus, formatting), types.ts
+  deploy/            systemd service file for our server
+```
 
-You need **Node.js** (LTS version) and **XAMPP**.
+## How to run it (development)
 
-1. Open the XAMPP Control Panel and click **Start** next to **MySQL**.
-2. Open a terminal in this folder (`aurora`).
-3. Install the packages:
+You need **Node.js 22.23 or newer** (Node 24 LTS recommended) and a **PostgreSQL** database.
+
+1. Open a terminal in the `aurora` folder and install the packages (one install covers server and web):
    ```
    npm install
    ```
-4. Create the database, the tables and the sample data:
+2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your Postgres database.
+   It ships with a placeholder (`postgres://aurora:CHANGE_ME@localhost:5432/aurora`) that you must replace.
+3. Create the tables, then add the sample data:
    ```
-   npm run setup
+   npm run db:migrate
+   npm run db:seed
    ```
-5. Start the server:
+4. Start the API and the Astro dev server together:
    ```
-   npm start
+   npm run dev
    ```
-6. Open **http://localhost:3000** in your browser.
+5. Open **http://localhost:4321** in your browser. (Astro forwards `/api` calls to Express on port 3000.)
+
+Other commands (run them in `aurora`):
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds the Astro pages into `web/dist` |
+| `npm start` | Runs Express on port 3000, serving the API and `web/dist` (run `npm run build` first) |
+| `npm run check` | Type-checks the server (`tsc`) and the frontend (`astro check`) |
+| `npm run db:generate` | After editing `server/src/db/schema.ts`, writes a new migration into `server/drizzle` |
+| `npm run db:migrate` | Applies new migrations. Safe to run on every deploy |
+| `npm run db:reset` | Deletes all data and adds the sample data again |
 
 ## Demo accounts
 
@@ -39,7 +67,7 @@ You need **Node.js** (LTS version) and **XAMPP**.
 Other dentists: `reyes@clinic.com`, `cruz@clinic.com` (password `dentist123`).
 The login page has buttons that fill these in for you.
 The sample data includes open time slots for the next 14 days (weekdays only).
-Slots are generated when you run `npm run setup`, so run `npm run reset` again later if they run out.
+Slots are generated when you run `npm run db:seed`, so run `npm run db:reset` later if they run out.
 
 ## What each role can do
 
@@ -58,7 +86,7 @@ Slots are generated when you run `npm run setup`, so run `npm run reset` again l
 
 ## API summary
 
-Base URL: `http://localhost:3000/api`. Protected routes need the header `Authorization: Bearer <token>` (the token comes from the login response).
+Base URL: `http://localhost:3000/api` (or `/api` on the same site as the pages). Protected routes need the header `Authorization: Bearer <token>` (the token comes from the login response).
 
 | Method | Endpoint | Who | What it does |
 |---|---|---|---|
@@ -84,43 +112,48 @@ Status codes: `200/201` success, `400` bad input, `401` not logged in, `403` rol
 
 You can test the API in Postman: first `POST /api/auth/login`, copy the `token`, then add it as a Bearer token on the other requests.
 
-## Project structure
+## Database
 
-```
-aurora/
-  server.js              starts Express, connects routes, serves /public
-  config.js              port, database and token settings
-  db.js                  MySQL connection and transaction helper
-  utils.js               small validation helpers
-  middleware/auth.js     checks the login token and the user's role
-  routes/                auth, dentists, services, schedules, appointments, patients
-  database/
-    schema.sql           CREATE TABLE statements (5 tables)
-    setup.js             creates the database + sample data (npm run setup / reset)
-  public/                the frontend
-    index.html           login and register
-    book.html            booking page (patient, and admin booking for a patient)
-    my-appointments.html, dentists.html                         (patient)
-    dentist-schedule.html, dentist-appointments.html            (dentist)
-    admin-appointments.html, admin-patients.html,
-    admin-dentists.html, admin-services.html                    (admin)
-    css/style.css, js/app.js   shared styles and helper functions
-```
-
-Database tables: `users`, `dentists`, `services`, `schedules`, `appointments`.
+Tables: `users`, `dentists`, `services`, `schedules`, `appointments` (defined in `server/src/db/schema.ts`).
+The SQL that creates them is in `server/drizzle/0000_init.sql`. To change the structure, edit `schema.ts`,
+run `npm run db:generate` to write a new migration, commit it, and run `npm run db:migrate` everywhere.
 
 ## Troubleshooting
 
-- **"connect ECONNREFUSED" or "Could not use the database":** MySQL is not running. Start it in the XAMPP Control Panel, then run `npm run setup` again.
-- **"Access denied for user root":** your MySQL root user has a password. Copy `.env.example` to `.env` and put the password in `DB_PASSWORD=`.
-- **Port 3000 already in use:** set `PORT=3001` in `.env` and open http://localhost:3001.
-- **Want to start over with fresh sample data:** `npm run reset` (this deletes the whole database).
-- **Using phpMyAdmin instead of `npm run setup`:** you can import `database/schema.sql`, but the demo users and slots are only created by `npm run setup` (passwords have to be hashed).
+- **"DATABASE_URL is not set":** copy `server/.env.example` to `server/.env` and fill in the connection string.
+- **"Could not use the database" / "connect ECONNREFUSED":** Postgres is not running or `DATABASE_URL` is wrong. If it
+  says a table does not exist, run `npm run db:migrate` (and `npm run db:seed` for the demo data).
+- **"password authentication failed":** the user or password in `DATABASE_URL` is wrong.
+- **Port 3000 already in use:** set `PORT=3001` in `server/.env` (and change the proxy in `web/astro.config.mjs` for `npm run dev`).
+- **Want to start over with fresh sample data:** `npm run db:reset` (this deletes all data).
 
 ## Security notes (for your report)
 
 - Passwords are hashed with bcrypt and never stored as plain text.
 - Login uses a JSON Web Token (JWT). Every protected route checks the token first, then the role.
-- All SQL uses parameters (`?`), which prevents SQL injection.
-- Text shown on pages is escaped, which prevents script injection.
-- Before real use, set your own `JWT_SECRET` in `.env`.
+- All SQL goes through Drizzle ORM, which sends values as query parameters, which prevents SQL injection.
+- React escapes all text it puts on the page, which prevents script injection.
+- Before real use, set your own `JWT_SECRET` in `server/.env` (production refuses to start without one).
+
+## Deploying to our server
+
+The database settings are placeholders for now. Once the server is ready:
+
+1. Install Node.js 24 LTS and PostgreSQL on the server, then create the database and its user:
+   ```
+   sudo -u postgres psql -c "CREATE USER aurora WITH PASSWORD 'pick-a-strong-password';"
+   sudo -u postgres psql -c "CREATE DATABASE aurora OWNER aurora;"
+   ```
+2. Put the code on the server (for example `git clone` into `/opt/aurora`) and, in the `aurora` folder:
+   ```
+   npm ci
+   cp server/.env.example server/.env    # then edit: real DATABASE_URL and a random JWT_SECRET
+   npm run build
+   npm run db:migrate
+   npm run db:seed                       # only the first time, if you want the demo data
+   ```
+3. Run it as a service: see `deploy/aurora.service` (systemd). With `NODE_ENV=production` the server
+   refuses to start until `JWT_SECRET` is changed from the default.
+4. Optional: put Nginx or Caddy in front of port 3000 for HTTPS and a domain name.
+
+To update later: `git pull && npm ci && npm run build && npm run db:migrate && sudo systemctl restart aurora`.

@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import LoginPage from '../components/pages/LoginPage.tsx';
+---
+
+<Layout title="Log in" withNav={false}>
+  <LoginPage client:only="react" />
+</Layout>

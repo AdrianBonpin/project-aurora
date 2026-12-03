@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AdminServicesPage from '../components/pages/AdminServicesPage.tsx';
+---
+
+<Layout title="Services">
+  <h1>Services</h1>
+  <p class="subtitle">The dental services patients can choose when booking.</p>
+  <AdminServicesPage client:only="react" />
+</Layout>

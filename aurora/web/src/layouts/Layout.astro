@@ -1,0 +1,34 @@
+---
+// The HTML shell of every page. Pages that need a login get the top menu and a container.
+import '../styles/global.css';
+import Nav from '../components/Nav.tsx';
+
+interface Props {
+  title: string;
+  withNav?: boolean;
+}
+const { title, withNav = true } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} - Aurora</title>
+  </head>
+  <body>
+    {
+      withNav ? (
+        <>
+          <Nav client:only="react" />
+          <main class="container">
+            <slot />
+          </main>
+        </>
+      ) : (
+        <slot />
+      )
+    }
+  </body>
+</html>

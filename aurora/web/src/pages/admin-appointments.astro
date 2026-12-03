@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppointmentsPage from '../components/pages/AppointmentsPage.tsx';
+---
+
+<Layout title="Appointments">
+  <h1>All Appointments</h1>
+  <p class="subtitle">Every appointment in the clinic. You can confirm, complete or cancel them.</p>
+  <AppointmentsPage client:only="react" role="admin" />
+</Layout>
