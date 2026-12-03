@@ -1,0 +1,17 @@
+{
+  // The server runs as TypeScript directly on Node (type stripping), so there is no build step.
+  // "npm run check" only type-checks.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "drizzle.config.ts"]
+}

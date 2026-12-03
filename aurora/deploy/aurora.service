@@ -1,0 +1,22 @@
+# systemd service for Aurora on our own server.
+# Install:  sudo cp deploy/aurora.service /etc/systemd/system/aurora.service
+#           (edit User and WorkingDirectory below first)
+#           sudo systemctl daemon-reload && sudo systemctl enable --now aurora
+# Logs:     journalctl -u aurora -f
+
+[Unit]
+Description=Aurora dental clinic (Express API + Astro frontend)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=aurora
+WorkingDirectory=/opt/aurora/aurora/server
+Environment=NODE_ENV=production
+# DATABASE_URL, JWT_SECRET and PORT are read from server/.env
+ExecStart=/usr/bin/node src/index.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

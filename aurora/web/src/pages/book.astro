@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BookPage from '../components/pages/BookPage.tsx';
+---
+
+<Layout title="Book Appointment">
+  <BookPage client:only="react" />
+</Layout>

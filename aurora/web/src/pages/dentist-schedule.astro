@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import DentistSchedulePage from '../components/pages/DentistSchedulePage.tsx';
+---
+
+<Layout title="My Schedule">
+  <h1>My Schedule</h1>
+  <p class="subtitle">Add the times you are available. Patients can only book the slots you add here.</p>
+  <DentistSchedulePage client:only="react" />
+</Layout>

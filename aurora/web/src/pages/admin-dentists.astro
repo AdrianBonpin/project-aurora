@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AdminDentistsPage from '../components/pages/AdminDentistsPage.tsx';
+---
+
+<Layout title="Dentists">
+  <h1>Dentists</h1>
+  <p class="subtitle">Add, edit or remove dentists. Each dentist gets a login account.</p>
+  <AdminDentistsPage client:only="react" />
+</Layout>

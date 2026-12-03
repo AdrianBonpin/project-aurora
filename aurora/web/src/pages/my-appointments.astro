@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import MyAppointmentsPage from '../components/pages/MyAppointmentsPage.tsx';
+---
+
+<Layout title="My Appointments">
+  <h1>My Appointments</h1>
+  <p class="subtitle">Your booked, past and cancelled appointments.</p>
+  <MyAppointmentsPage client:only="react" />
+</Layout>

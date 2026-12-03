@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import DentistsPage from '../components/pages/DentistsPage.tsx';
+---
+
+<Layout title="Dentists & Services">
+  <DentistsPage client:only="react" />
+</Layout>
