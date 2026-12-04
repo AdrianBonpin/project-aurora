@@ -52,6 +52,7 @@ export const appointments = pgTable(
     schedule_id: integer().notNull().references(() => schedules.schedule_id, { onDelete: 'cascade' }),
     service_id: integer().notNull().references(() => services.service_id),
     status: appointmentStatus().notNull().default('Pending'),
+    google_event_id: varchar({ length: 255 }),
     created_at: timestamp({ withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   // Postgres does not index foreign keys on its own; these keep the joins fast.
