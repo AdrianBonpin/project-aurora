@@ -49,13 +49,56 @@ body {
 a { color: var(--primary); text-underline-offset: 2px; }
 a:focus-visible, button:focus-visible { outline: none; box-shadow: var(--ring); }
 
-/* ---------- app shell: sidebar + workspace (every page except login) ---------- */
-body:has(#nav) {
-  display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
-  min-height: 100vh;
+:root { --nav-w: 268px; }
+
+@media (min-width: 901px) {
+  .nav {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--nav-w);
+    height: auto;
+    z-index: 20;
+  }
+
+  /* reserve room for the sidebar so content is never hidden behind it */
+  body:has(.nav) { padding-left: var(--nav-w); }
+
+  /* collapsed state */
+  body.nav-collapsed .nav { transform: translateX(-100%); }
+  body.nav-collapsed:has(.nav) { padding-left: 0; }
+
+  /* only animate after the page has loaded (avoids a slide on every page change) */
+  body.nav-animate .nav,
+  body.nav-animate:has(.nav) { transition: transform .25s ease, padding-left .25s ease; }
 }
-#nav { position: sticky; top: 0; align-self: start; height: 100vh; }
+
+/* the arrow button */
+.nav-toggle {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  left: calc(var(--nav-w) - 18px);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: #14234a;
+  color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  z-index: 30;
+  box-shadow: 0 6px 16px rgba(3, 8, 24, .35);
+}
+.nav-toggle:hover { background: #1c3166; }
+.nav-toggle svg { transition: transform .25s ease; }
+body.nav-animate .nav-toggle { transition: left .25s ease, background-color .15s; }
+body.nav-collapsed .nav-toggle { left: 14px; }
+body.nav-collapsed .nav-toggle svg { transform: rotate(180deg); }
+
+/* on phones/tablets the nav is a top bar, so no toggle */
+@media (max-width: 900px) {
+  .nav-toggle { display: none; }
+}
 
 .nav {
   height: 100%;
@@ -264,8 +307,7 @@ body:has(.login-wrap) {
 
 /* ---------- tablets and phones: sidebar becomes a top bar ---------- */
 @media (max-width: 900px) {
-  body:has(#nav) { display: block; }
-  #nav { position: sticky; top: 0; height: auto; z-index: 20; }
+ .nav { position: sticky; top: 0; z-index: 20; }
   .nav { height: auto; }
   .nav-inner {
     height: auto; flex-direction: row; flex-wrap: wrap; align-items: center;

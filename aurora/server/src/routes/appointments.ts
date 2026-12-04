@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { createCalendarEvent, deleteCalendarEvent } from '../calendar.ts';
 import { db } from '../db/index.ts';
 import { appointmentStatus, appointments, dentists, schedules, services, users, type AppointmentStatus } from '../db/schema.ts';
 import { auth, me, role } from '../middleware/auth.ts';
@@ -83,6 +84,24 @@ router.post('/', auth, role('patient', 'admin'), async (req, res) => {
     return appt.appointment_id;
   });
 
+  // The booking is saved. Now add it to Google Calendar (never blocks or breaks the booking).
+  const [booked] = await findAppointments(eq(appointments.appointment_id, appointmentId));
+  if (booked) {
+    const eventId = await createCalendarEvent({
+      appointmentId,
+      date: booked.schedule_date,
+      startTime: booked.start_time,
+      endTime: booked.end_time,
+      patientName: booked.patient_name,
+      patientPhone: booked.patient_phone,
+      doctorName: booked.doctor_name,
+      serviceName: booked.service_name,
+    });
+    if (eventId) {
+      await db.update(appointments).set({ google_event_id: eventId }).where(eq(appointments.appointment_id, appointmentId));
+    }
+  }
+
   res.status(201).json({ appointment_id: appointmentId, status: 'Pending', message: 'Appointment booked' });
 });
 
@@ -112,7 +131,7 @@ router.get('/', auth, role('admin', 'dentist'), async (req, res) => {
 // Cancelling frees the slot again.
 router.patch('/:id/cancel', auth, role('patient', 'admin'), async (req, res) => {
   const id = toId(req.params.id, 'Appointment');
-  await db.transaction(async (tx) => {
+  const eventId = await db.transaction(async (tx) => {
     const [appt] = await tx.select().from(appointments).where(eq(appointments.appointment_id, id)).for('update');
     if (!appt) throw httpError(404, 'Appointment not found');
     if (me(req).role === 'patient' && appt.patient_id !== me(req).user_id) {
@@ -123,7 +142,10 @@ router.patch('/:id/cancel', auth, role('patient', 'admin'), async (req, res) => 
     }
     await tx.update(appointments).set({ status: 'Cancelled' }).where(eq(appointments.appointment_id, id));
     await tx.update(schedules).set({ status: 'Open' }).where(eq(schedules.schedule_id, appt.schedule_id));
+    return appt.google_event_id;
   });
+
+  if (eventId) await deleteCalendarEvent(eventId);
   res.json({ message: 'Appointment cancelled' });
 });
 

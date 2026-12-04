@@ -13,4 +13,8 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || DEFAULT_SECRET,
   usingDefaultSecret: !process.env.JWT_SECRET || process.env.JWT_SECRET === DEFAULT_SECRET,
   jwtExpiresIn: '8h',
+  googleCalendarId: process.env.GOOGLE_CALENDAR_ID || '',
+  googleCredentialsFile: process.env.GOOGLE_CREDENTIALS_FILE || '',
 } as const;
+
+
