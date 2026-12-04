@@ -29,6 +29,7 @@ router.get('/', auth, async (req, res) => {
 // (this is the scheduling integration: only future slots with status = Open)
 router.get('/:id/schedule', auth, async (req, res) => {
   const date = req.query.date ? String(req.query.date) : '';
+  const includeBooked = req.query.include_booked === '1';
   if (date && !isDate(date)) throw httpError(400, 'Date must look like 2026-11-20');
   const id = toId(req.params.id, 'Dentist');
 
@@ -52,7 +53,7 @@ router.get('/:id/schedule', auth, async (req, res) => {
     .where(
       and(
         eq(schedules.dentist_id, id),
-        eq(schedules.status, 'Open'),
+        includeBooked ? undefined : eq(schedules.status, 'Open'),
         sql`${schedules.schedule_date} + ${schedules.start_time} > localtimestamp`,
         date ? eq(schedules.schedule_date, date) : undefined,
       ),

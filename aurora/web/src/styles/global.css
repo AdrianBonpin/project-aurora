@@ -327,3 +327,11 @@ body:has(.login-wrap) {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.slot.booked,
+.slot:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}

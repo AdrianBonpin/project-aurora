@@ -48,7 +48,7 @@ function Book() {
   // the open slots for the chosen dentist and date
   const daySlots = useQuery({
     queryKey: ['schedule', dentist, day],
-    queryFn: () => api<Slot[]>('GET', `/dentists/${dentist}/schedule?date=${day}`),
+    queryFn: () => api<Slot[]>('GET', `/dentists/${dentist}/schedule?date=${day}&include_booked=1`),
     enabled: !!dentist && !!day,
   });
   const slot = daySlots.data?.find((s) => s.schedule_id === slotId) ?? null;
@@ -84,7 +84,7 @@ function Book() {
 
       <div className="card">
         <h2>1. Choose dentist and service</h2>
-        <div className="row">
+        <div className="row" style={{ alignItems: 'flex-start' }}>
           {isAdmin && (
             <div className="field">
               <label>Patient</label>
@@ -156,16 +156,21 @@ function Book() {
           ) : daySlots.data?.length === 0 ? (
             <span className="hint">No open slots on this date. Try another date.</span>
           ) : (
-            daySlots.data?.map((s) => (
-              <button
-                key={s.schedule_id}
-                type="button"
-                className={`slot ${s.schedule_id === slotId ? 'selected' : ''}`}
-                onClick={() => setSlotId(s.schedule_id)}
-              >
-                {fmtRange(s.start_time, s.end_time)}
-              </button>
-            ))
+            daySlots.data?.map((s) => {
+              const taken = s.status === 'Booked';
+              return (
+                <button
+                  key={s.schedule_id}
+                  type="button"
+                  disabled={taken}
+                  title={taken ? 'Already booked' : undefined}
+                  className={`slot ${s.schedule_id === slotId ? 'selected' : ''} ${taken ? 'booked' : ''}`}
+                  onClick={() => setSlotId(s.schedule_id)}
+                >
+                  {fmtRange(s.start_time, s.end_time)}
+                </button>
+              );
+            })
           )}
         </div>
         {slot && (
@@ -176,6 +181,7 @@ function Book() {
         )}
         <button
           className="btn btn-primary"
+          style={{ marginTop: 20 }}
           disabled={!canBook}
           onClick={() =>
             slot &&
