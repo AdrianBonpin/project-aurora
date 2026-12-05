@@ -181,14 +181,14 @@ h2 { font-size: 17px; letter-spacing: -0.015em; font-weight: 700; margin: 0 0 18
 .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
 .row .field { margin-bottom: 0; }
 label { font-size: 13px; font-weight: 700; color: var(--text); }
-input, select {
+input, select, textarea {
   font: inherit; padding: 11px 14px; min-height: 46px;
   border: 1px solid var(--border); border-radius: var(--r-control);
   background: var(--field); color: var(--text); width: 100%;
   transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
-input:hover, select:hover { border-color: #cdd5ea; }
-input:focus, select:focus { outline: none; background: #fff; border-color: var(--primary); box-shadow: var(--ring); }
+input:hover, select:hover, textarea:hover { border-color: #cdd5ea; }
+input:focus, select:focus, textarea:focus { outline: none; background: #fff; border-color: var(--primary); box-shadow: var(--ring); }
 
 .btn {
   font: inherit; font-weight: 700; font-size: 14px;
@@ -247,17 +247,15 @@ td.actions .btn + .btn { margin-left: 6px; }
 .badge.Booked { background: var(--primary-light); color: #2a3f9e; }
 
 /* ---------- booking page ---------- */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
-.chip, .slot {
+.slot {
   font: inherit; font-size: 14px; font-weight: 600; color: var(--text);
   border: 1px solid var(--border); background: #fff; cursor: pointer;
   transition: background-color .15s, border-color .15s, color .15s;
 }
-.chip { border-radius: var(--r-pill); padding: 9px 18px; }
 .slot { border-radius: var(--r-control); padding: 13px 14px; text-align: center; }
-.chip:hover, .slot:hover { border-color: var(--primary); background: var(--primary-light); }
-.chip.selected, .slot.selected {
+.slot:hover { border-color: var(--primary); background: var(--primary-light); }
+.slot.selected {
   background: var(--primary); border-color: var(--primary); color: #fff;
   box-shadow: 0 6px 14px rgba(59, 91, 219, .26);
 }
@@ -266,6 +264,55 @@ td.actions .btn + .btn { margin-left: 6px; }
   padding: 16px 18px; border-radius: var(--r-control); margin: 20px 0; font-size: 14px; font-weight: 500;
 }
 .hint { font-size: 13px; color: var(--muted); }
+
+/* booking calendar: month on the left, the chosen day's times on the right */
+.cal-layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 28px; align-items: start; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cal-head .btn { min-width: 36px; font-size: 16px; line-height: 1; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-weekday { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; padding: 4px 0; }
+.cal-day {
+  font: inherit; aspect-ratio: 1; border-radius: 10px; border: 1px solid transparent; background: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  color: #b3b9c9; font-size: 14px; font-weight: 600; cursor: default; padding: 0;
+}
+.cal-day small { font-size: 10px; font-weight: 700; line-height: 1; }
+.cal-day.today { border-color: var(--border); }
+.cal-day.has-open { background: var(--primary-light); color: #2a3f9e; cursor: pointer; }
+.cal-day.has-open:hover { border-color: var(--primary); }
+.cal-day.full { color: var(--muted); }
+.cal-day.full small { color: var(--danger); }
+.cal-day.selected { background: var(--primary); color: #fff; box-shadow: 0 6px 14px rgba(59, 91, 219, .26); }
+.cal-day-title { font-weight: 700; margin-bottom: 12px; }
+@media (max-width: 700px) {
+  .cal-layout { grid-template-columns: minmax(0, 1fr); }
+  .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slot { padding: 12px 6px; font-size: 13px; }
+}
+
+textarea { resize: vertical; min-height: 0; line-height: 1.5; }
+
+/* ---------- patient records (EMR) ---------- */
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.card-head h2 { margin: 0; }
+.record-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.record-head h2 { font-size: 22px; margin: 0 0 6px; }
+.allergy-alert {
+  flex-basis: 100%; background: var(--err-bg); color: var(--err-text);
+  padding: 12px 16px; border-radius: var(--r-control); font-size: 14px;
+}
+.allergy-tag {
+  display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  background: var(--err-bg); color: var(--err-text); padding: 3px 10px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 700;
+}
+.info { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 24px; margin: 0 0 16px; }
+.info .wide { grid-column: 1 / -1; }
+.info dt { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.info dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.visit { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 18px; }
+.visit:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+.visit-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.visit .info { margin-bottom: 0; }
 
 /* ---------- dentist cards ---------- */
 .dentist-card h3 { margin: 0; font-size: 18px; letter-spacing: -0.02em; font-weight: 800; }
